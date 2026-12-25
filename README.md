@@ -1,10 +1,26 @@
-# Star Citizen SDK
+# Rusty Cockpit
 
-The Star Citizen SDK contains tools and schemas to build applications
-that read live telemetry from your own Star Citizen game client.
+A faster, unofficial fork of the Star Citizen SDK and its telemetry
+viewer. It shows the same readings and does the same job with less work.
 
-Each SDK release matches one game version. See
-[SDK_VERSION.md](SDK_VERSION.md) for the game version of this release.
+This project is unofficial and independent. It is neither endorsed nor
+supported by Roberts Space Industries or Cloud Imperium Games.
+
+It is free, and for Star Citizen only: see [LICENSE](LICENSE).
+
+## What is different from the original
+
+Based on release sc-5.0.4 of
+[cig-oss/starcitizen-sdk](https://github.com/cig-oss/starcitizen-sdk).
+
+- **Crates:** frames are decoded from one slice, and catalog numbers are
+  printed with whole-number arithmetic. The texts are the same.
+- **Viewer backend:** readings are written straight to JSON and kept
+  until their value changes. Events of a skipped frame are no longer lost.
+- **Viewer page:** one request per frame instead of one per screen
+  refresh, panels out of view refresh once a second, gauges and charts
+  redraw only what changed, and the endless animations move in steps.
+- **Name and icon:** our own. CIG's icon is not in this repository.
 
 ## Contents
 
@@ -14,7 +30,6 @@ Each SDK release matches one game version. See
 | `crates/sc-telemetry-proto/proto/` | Protocol Buffers schemas of the game telemetry service. |
 | `crates/` | Rust crates: generated types (`sc-telemetry-proto`), client (`sc-telemetry-client`), mock server (`sc-telemetry-mock`) and field display definitions (`sc-field-catalog`). |
 | `docs/` | Documentation of the telemetry service and the Telemetry Viewer. |
-| `assets/` | CIG art used by the tools. A separate license applies. |
 | `scripts/` | Release scripts, for example the generator of the third-party license files. |
 
 ## Quick start
@@ -24,10 +39,8 @@ Each SDK release matches one game version. See
 2. Start the game and load into the universe.
 3. In the game, copy the telemetry passphrase: click **Game Telemetry
    Passphrase** in **Options > Comms, FOIP, VR & Head Tracking**.
-4. Run the Telemetry Viewer. Download it from
-   [Releases](https://github.com/cig-oss/starcitizen-sdk/releases): the
-   release ZIP has it at `bin/telemetry-viewer.exe`. To build it
-   yourself, see [Build the viewer](docs/telemetry-viewer.md#build-the-viewer).
+4. Build and run the viewer. See
+   [Build the viewer](docs/telemetry-viewer.md#build-the-viewer).
 5. Paste the passphrase and connect to the default address,
    `127.0.0.1:2942`.
 
@@ -57,11 +70,6 @@ the SDK.
 
 Third-party components keep their own licenses. See
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
-
-Art, icons, UI elements and logos under `/assets` are owned by
-Cloud Imperium Games and licensed separately for non-commercial use in
-Star Citizen and Squadron 42 related software.
-See [assets/LICENSE.md](assets/LICENSE.md).
 
 The Telemetry Viewer executable includes third-party software. See
 [NOTICE](NOTICE), [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for

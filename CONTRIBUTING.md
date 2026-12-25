@@ -1,5 +1,8 @@
 # Contributing
 
+This file is from the original project and applies to pull requests there.
+This fork takes issues and pull requests in its own repository.
+
 Thank you for your interest in the Star Citizen SDK.
 
 ## Contributor Agreement

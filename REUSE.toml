@@ -6,10 +6,10 @@ SPDX-FileCopyrightText = "Cloud Imperium Games"
 SPDX-License-Identifier = "LicenseRef-StarCitizen-Developer-Terms"
 
 [[annotations]]
-path = "assets/**"
+path = "tools/telemetry-viewer/src-tauri/icons/**"
 precedence = "override"
-SPDX-FileCopyrightText = "Cloud Imperium Games"
-SPDX-License-Identifier = "LicenseRef-CIG-Assets"
+SPDX-FileCopyrightText = "Remade With Rust"
+SPDX-License-Identifier = "MIT OR Apache-2.0"
 
 # A compilation of third-party license texts. Some texts contain SPDX tags of their own
 # components, which don't apply to this file.
