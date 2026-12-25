@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 import { createPanel, type PanelHandle, type PanelCallbacks } from "../panel";
 import type { TelemetryFrame } from "../../types";
 import type { FrameSource } from "../../stores/frame-source";
@@ -89,24 +90,24 @@ export function createActorContractModule(frameSource: FrameSource, callbacks?: 
       const details = contract.details;
       if (!details) {
         statusChip.set("off", "---");
-        title.value.textContent = "---";
-        giver.value.textContent = "---";
-        objective.value.textContent = "---";
-        progress.value.textContent = "---";
-        timeLeft.value.textContent = "---";
+        setText(title.value, "---");
+        setText(giver.value, "---");
+        setText(objective.value, "---");
+        setText(progress.value, "---");
+        setText(timeLeft.value, "---");
         timeLeft.value.classList.remove("countdown--critical");
         setPips(0, 0);
         return;
       }
 
-      title.value.textContent = details.title || "---";
+      setText(title.value, details.title || "---");
       title.value.title = details.contract_id;
-      giver.value.textContent = details.giver_name || "---";
-      objective.value.textContent = details.current_objective ?? "---";
+      setText(giver.value, details.giver_name || "---");
+      setText(objective.value, details.current_objective ?? "---");
 
       const done = Math.min(details.objectives_completed, details.objectives_total);
       const total = details.objectives_total;
-      progress.value.textContent = `${done} / ${total}`;
+      setText(progress.value, `${done} / ${total}`);
       setPips(done, total);
       const allDone = total > 0 && done >= total;
 
@@ -118,9 +119,9 @@ export function createActorContractModule(frameSource: FrameSource, callbacks?: 
         timeUp = seconds === 0;
         critical = !timeUp && seconds <= CRITICAL_SECONDS;
         // At zero, wait for the game to end the contract.
-        timeLeft.value.textContent = timeUp ? "TIME UP" : formatTimeLeft(seconds);
+        setText(timeLeft.value, timeUp ? "TIME UP" : formatTimeLeft(seconds));
       } else {
-        timeLeft.value.textContent = "NO LIMIT";
+        setText(timeLeft.value, "NO LIMIT");
       }
       timeLeft.value.classList.toggle("countdown--critical", critical || timeUp);
       timeLeft.value.classList.toggle("countdown--blink", critical);

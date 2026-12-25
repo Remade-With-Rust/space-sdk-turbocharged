@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 import { createPanel, type PanelHandle, type PanelCallbacks } from "../panel";
 import type { TelemetryFrame } from "../../types";
 import type { FrameSource } from "../../stores/frame-source";
@@ -28,7 +29,7 @@ export function createPilotLawModule(frameSource: FrameSource, callbacks?: Panel
   side.className = "crimestat-side";
   const tag = document.createElement("div");
   tag.className = "crimestat-tag";
-  tag.textContent = "CRIMESTAT";
+  setText(tag, "CRIMESTAT");
   const word = document.createElement("div");
   word.className = "crimestat-word";
   const ladder = document.createElement("div");
@@ -64,20 +65,20 @@ export function createPilotLawModule(frameSource: FrameSource, callbacks?: Panel
       const state = frame.actor.state;
 
       // The game sends the handle only after the server has sent it.
-      player.value.textContent = fieldText(frame, "player_name");
+      setText(player.value, fieldText(frame, "player_name"));
 
       const cs = state.crime_stat;
       const color = crimeStatColor(cs);
       crime.style.setProperty("--crime-color", color);
-      level.textContent = fieldText(frame, "crime_stat");
-      word.textContent = crimeStatWord(cs);
+      setText(level, fieldText(frame, "crime_stat"));
+      setText(word, crimeStatWord(cs));
       cells.forEach((cell, i) => cell.classList.toggle("crimestat-cell--lit", i <= Math.min(cs, CRIMESTAT_MAX)));
       panel.element.classList.toggle("panel--crime-hot", cs >= 3);
       panel.element.classList.toggle("panel--crime-breathe", cs >= 4);
       panel.element.style.setProperty("--crime-color", color);
 
       const location = state.location;
-      jurisdiction.value.textContent = fieldText(frame, "jurisdiction");
+      setText(jurisdiction.value, fieldText(frame, "jurisdiction"));
       jurisdiction.value.title = location?.jurisdiction?.id ?? "";
       zoneChip.set(location?.armistice_zone ? "nominal" : "off", fieldText(frame, "armistice_zone"));
     },

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 import { createPanel, type PanelHandle, type PanelCallbacks } from "../panel";
 import type { TelemetryFrame } from "../../types";
 import type { FrameSource } from "../../stores/frame-source";
@@ -21,7 +22,7 @@ export function createVehicleBoostModule(frameSource: FrameSource, callbacks?: P
   engagedChip.className = "boost-chip";
   const engagedLabel = document.createElement("span");
   engagedLabel.className = "boost-chip-label";
-  engagedLabel.textContent = "OFF";
+  setText(engagedLabel, "OFF");
   engagedChip.appendChild(engagedLabel);
 
   // Critical chip
@@ -29,10 +30,10 @@ export function createVehicleBoostModule(frameSource: FrameSource, callbacks?: P
   criticalChip.className = "boost-chip";
   const criticalTag = document.createElement("span");
   criticalTag.className = "boost-chip-tag";
-  criticalTag.textContent = "CRIT";
+  setText(criticalTag, "CRIT");
   const criticalLabel = document.createElement("span");
   criticalLabel.className = "boost-chip-label";
-  criticalLabel.textContent = "OFF";
+  setText(criticalLabel, "OFF");
   criticalChip.appendChild(criticalTag);
   criticalChip.appendChild(criticalLabel);
 
@@ -53,11 +54,11 @@ export function createVehicleBoostModule(frameSource: FrameSource, callbacks?: P
 
         // Engaged chip: nominal when engaged, dark/off when not
         engagedChip.className = boost.engaged ? "boost-chip boost-chip--nominal" : "boost-chip boost-chip--off";
-        engagedLabel.textContent = fieldText(frame, "boost_engaged");
+        setText(engagedLabel, fieldText(frame, "boost_engaged"));
 
         // Critical chip: warning when critical, dark/off when not
         criticalChip.className = boost.critical ? "boost-chip boost-chip--warning" : "boost-chip boost-chip--off";
-        criticalLabel.textContent = fieldText(frame, "boost_critical");
+        setText(criticalLabel, fieldText(frame, "boost_critical"));
       } else {
         panel.setDisabled(true);
       }

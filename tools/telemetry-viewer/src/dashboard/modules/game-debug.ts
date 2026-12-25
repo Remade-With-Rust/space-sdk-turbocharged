@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 import { createPanel, type PanelHandle, type PanelCallbacks } from "../panel";
 import type { TelemetryFrame } from "../../types";
 import type { FrameSource } from "../../stores/frame-source";
@@ -153,41 +154,41 @@ export function createGameDebugModule(frameSource: FrameSource, callbacks?: Pane
       perfChip.set(low ? "warning" : "nominal", low ? "LOW" : "OK");
       fps.value.classList.toggle("countdown--critical", low);
       const values = history.samples.map((sample) => sample.fps);
-      fpsMin.value.textContent = values.length ? Math.min(...values).toFixed(0) : NONE;
-      fpsMax.value.textContent = values.length ? Math.max(...values).toFixed(0) : NONE;
-      fpsAvg.value.textContent = values.length ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(0) : NONE;
+      setText(fpsMin.value, values.length ? Math.min(...values).toFixed(0) : NONE);
+      setText(fpsMax.value, values.length ? Math.max(...values).toFixed(0) : NONE);
+      setText(fpsAvg.value, values.length ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(0) : NONE);
       drawSparkline(spark, sparkCtx, history, low);
 
       // The labels carry the units, so these show the catalog text without them.
-      fps.value.textContent = fieldBare(frame, "fps");
-      frameTime.value.textContent = fieldBare(frame, "frame_ms");
-      mainThread.value.textContent = fieldBare(frame, "main_ms");
-      renderThread.value.textContent = fieldBare(frame, "render_ms");
-      gpu.value.textContent = fieldBare(frame, "gpu_ms");
+      setText(fps.value, fieldBare(frame, "fps"));
+      setText(frameTime.value, fieldBare(frame, "frame_ms"));
+      setText(mainThread.value, fieldBare(frame, "main_ms"));
+      setText(renderThread.value, fieldBare(frame, "render_ms"));
+      setText(gpu.value, fieldBare(frame, "gpu_ms"));
       // The budget has no catalog field.
-      vram.value.textContent = debug.vram ? `${fieldBare(frame, "vram")} / ${debug.vram.budget_mb}` : NONE;
+      setText(vram.value, debug.vram ? `${fieldBare(frame, "vram")} / ${debug.vram.budget_mb}` : NONE);
 
       const net = debug.network;
       const offlineHint = net ? "" : "Not connected to a game server";
-      ping.value.textContent = fieldBare(frame, "ping");
+      setText(ping.value, fieldBare(frame, "ping"));
       ping.value.title = offlineHint;
       setFieldValue(loss.value, frame, "packet_loss");
       setValueWithUnits(netIn.value, ...(net ? formatRate(net.bits_per_second_in) : [NONE]));
       setValueWithUnits(netOut.value, ...(net ? formatRate(net.bits_per_second_out) : [NONE]));
 
       const server = debug.server;
-      serverFps.value.textContent = fieldBare(frame, "server_fps");
-      hitches.value.textContent = server ? String(server.hitch_count) : NONE;
-      serverFrame.value.textContent = server
+      setText(serverFps.value, fieldBare(frame, "server_fps"));
+      setText(hitches.value, server ? String(server.hitch_count) : NONE);
+      setText(serverFrame.value, server
         ? `${server.min_frame_time_ms.toFixed(1)} / ${server.max_frame_time_ms.toFixed(1)}`
-        : NONE;
+        : NONE);
       serverFps.value.title = server ? "" : "The game server has not reported its statistics";
 
       // The id can arrive without a display name, so fall back to the id.
-      shard.value.textContent = debug.shard_name || debug.shard_id || NONE;
+      setText(shard.value, debug.shard_name || debug.shard_id || NONE);
       shard.value.title = debug.shard_id ?? "";
 
-      universeTime.value.textContent = formatUniverseTime(debug.universe_time_unix_ms);
+      setText(universeTime.value, formatUniverseTime(debug.universe_time_unix_ms));
     },
     frameSource,
     callbacks,

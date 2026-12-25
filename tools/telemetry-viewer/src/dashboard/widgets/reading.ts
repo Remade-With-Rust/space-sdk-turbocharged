@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 /** Vertical reading cell -- small label on top, large value below. */
 export function makeReading(label: string): { cell: HTMLElement; value: HTMLElement } {
   const cell = document.createElement("div");
@@ -9,11 +10,11 @@ export function makeReading(label: string): { cell: HTMLElement; value: HTMLElem
 
   const lbl = document.createElement("div");
   lbl.className = "instr-reading-label";
-  lbl.textContent = label;
+  setText(lbl, label);
 
   const val = document.createElement("div");
   val.className = "instr-reading-value";
-  val.textContent = "---";
+  setText(val, "---");
 
   cell.appendChild(lbl);
   cell.appendChild(val);
@@ -33,7 +34,7 @@ export function setValueWithUnits(el: HTMLElement, ...parts: ValuePart[]): void 
       if (typeof p === "string") return document.createTextNode(p);
       const unit = document.createElement("span");
       unit.className = "unit";
-      unit.textContent = p.unit;
+      setText(unit, p.unit);
       return unit;
     }),
   );

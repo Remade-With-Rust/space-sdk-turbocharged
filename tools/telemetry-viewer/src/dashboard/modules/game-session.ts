@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 import { createPanel, type PanelHandle, type PanelCallbacks } from "../panel";
 import type { GameState, TelemetryFrame } from "../../types";
 import type { FrameSource } from "../../stores/frame-source";
@@ -37,7 +38,7 @@ export function createGameSessionModule(frameSource: FrameSource, callbacks?: Pa
       stateChip.set(display.style, display.text);
       pauseChip.set(game.menu_open ? "caution" : "off", game.menu_open ? "PAUSED" : "CLOSED");
 
-      mode.value.textContent = game.game_mode || "---";
+      setText(mode.value, game.game_mode || "---");
     },
     frameSource,
     callbacks,

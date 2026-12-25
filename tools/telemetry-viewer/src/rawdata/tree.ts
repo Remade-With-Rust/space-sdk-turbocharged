@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
 import type { FrameSource } from "../stores/frame-source";
+import type { TelemetryFrame } from "../types";
+import { setText } from "../dashboard/text";
 
 const STORAGE_KEY = "telemetry-viewer-pinned";
 
@@ -274,7 +276,7 @@ export function createTreeView(frameSource: FrameSource): TreeViewHandle {
     const prev = previousValues.get(fullPath);
 
     if (prev !== formatted) {
-      valueSpan.textContent = formatted;
+      setText(valueSpan, formatted);
       previousValues.set(fullPath, formatted);
 
       changed.push(valueSpan);
@@ -291,12 +293,31 @@ export function createTreeView(frameSource: FrameSource): TreeViewHandle {
   }
 
   let lastUpdateTime = 0;
-  let lastFrameRef: unknown = null;
+
+  // While the Raw Data tab is hidden the tree rests. When it is shown again it takes over the newest frame at once.
+  let shown = false;
+  let missed: TelemetryFrame | null = null;
+  const visible = new IntersectionObserver((entries) => {
+    shown = entries[entries.length - 1].isIntersecting;
+    if (shown && missed) {
+      lastUpdateTime = 0;
+      show(missed);
+    }
+  });
+  visible.observe(container);
 
   const unsubFrame = frameSource.onFrame((frame) => {
+    if (shown) show(frame);
+    else missed = frame;
+  });
+
+  function show(frame: TelemetryFrame): void {
     const now = performance.now();
     if (now - lastUpdateTime < 200) return; // 5Hz throttle
     lastUpdateTime = now;
+
+    const caughtUp = missed !== null;
+    missed = null;
 
     const sig = getStructureSignature(frame, "");
 
@@ -317,10 +338,11 @@ export function createTreeView(frameSource: FrameSource): TreeViewHandle {
       lastStructureSignature = sig;
     } else {
       updateValues(frame, "");
-      highlightChanged();
+      // Nobody saw the values from before, so those are not highlighted.
+      if (caughtUp) changed.length = 0;
+      else highlightChanged();
     }
-    lastFrameRef = frame;
-  });
+  }
 
   return {
     element: container,
@@ -335,6 +357,7 @@ export function createTreeView(frameSource: FrameSource): TreeViewHandle {
     removePinned,
     destroy(): void {
       unsubFrame();
+      visible.disconnect();
       pinIconMap.clear();
       valueSpanMap.clear();
       previousValues.clear();

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 import { createPanel, type PanelHandle, type PanelCallbacks } from "../panel";
 import { makeReading } from "../widgets/reading";
 import type { TelemetryFrame } from "../../types";
@@ -45,14 +46,14 @@ export function createActorStatusModule(frameSource: FrameSource, callbacks?: Pa
       }
       panel.setDisabled(false);
 
-      readings.locomotion.textContent = fieldText(frame, "locomotion");
-      readings.crewRole.textContent = fieldText(frame, "crew_role");
+      setText(readings.locomotion, fieldText(frame, "locomotion"));
+      setText(readings.crewRole, fieldText(frame, "crew_role"));
       setFieldValue(readings.uec, frame, "uec");
-      readings.operatorMode.textContent = fieldText(frame, "operator_mode");
+      setText(readings.operatorMode, fieldText(frame, "operator_mode"));
 
       const location = state.location;
       const hierarchy = location?.hierarchy ?? [];
-      readings.location.textContent = hierarchy.map((l) => l.display_name).join(" › ") || "---";
+      setText(readings.location, hierarchy.map((l) => l.display_name).join(" › ") || "---");
       readings.location.title = hierarchy.map((l) => l.id).join(" › ");
     },
     frameSource,

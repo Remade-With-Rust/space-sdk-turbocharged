@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 import { createSparkline, type Sparkline } from "./sparkline";
 import type { FrameSource } from "../../stores/frame-source";
 
@@ -21,7 +22,7 @@ export function createGauge(label: string, opts?: GaugeOpts, frameSource?: Frame
 
   const labelSpan = document.createElement("span");
   labelSpan.className = "gauge-label";
-  labelSpan.textContent = label;
+  setText(labelSpan, label);
 
   const track = document.createElement("div");
   track.className = "gauge-track";
@@ -32,7 +33,7 @@ export function createGauge(label: string, opts?: GaugeOpts, frameSource?: Frame
 
   const valueSpan = document.createElement("span");
   valueSpan.className = "gauge-value";
-  valueSpan.textContent = "0.00";
+  setText(valueSpan, "0.00");
 
   row.appendChild(labelSpan);
   row.appendChild(track);
@@ -69,7 +70,7 @@ export function createGauge(label: string, opts?: GaugeOpts, frameSource?: Frame
     const hue = (1 - clamped) * 120;
     fill.style.background = `hsl(${hue}, 80%, 50%)`;
 
-    valueSpan.textContent = displayValue ?? value.toFixed(2);
+    setText(valueSpan, displayValue ?? value.toFixed(2));
   }
 
   return { element: container, update };

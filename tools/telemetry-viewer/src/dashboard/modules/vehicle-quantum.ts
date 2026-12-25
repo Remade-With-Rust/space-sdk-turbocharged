@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 import { createPanel, type PanelHandle, type PanelCallbacks } from "../panel";
 import type { QuantumTravelState, TelemetryFrame, VehicleQuantumTravel, VehicleMasterMode } from "../../types";
 import type { FrameSource } from "../../stores/frame-source";
@@ -175,8 +176,8 @@ export function createVehicleQuantumModule(frameSource: FrameSource, callbacks?:
 
       const phase = memory.phase(qt, frame.vehicle.state.master_mode?.mode ?? null);
       banner.className = `qt-phase qt-phase--${phase.tone}`;
-      bannerWord.textContent = phase.word;
-      bannerDetail.textContent = phase.detail ?? "";
+      setText(bannerWord, phase.word);
+      setText(bannerDetail, phase.detail ?? "");
       bannerDetail.hidden = !phase.detail;
 
       stateChip.set(STATE_CLASS[qt.state] ?? STATE_CLASS.unspecified, fieldText(frame, "qt_state"));

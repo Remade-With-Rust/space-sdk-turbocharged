@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 import { createPanel, type PanelHandle, type PanelCallbacks } from "../panel";
 import type { TelemetryFrame } from "../../types";
 import type { FrameSource } from "../../stores/frame-source";
@@ -40,7 +41,7 @@ export function createVehicleShieldsModule(frameSource: FrameSource, callbacks?:
 
   const noShields = document.createElement("div");
   noShields.className = "shields-none";
-  noShields.textContent = "NO SHIELDS";
+  setText(noShields, "NO SHIELDS");
 
   // Per-face gauges, rebuilt only when the face count changes.
   const facesWrap = document.createElement("div");

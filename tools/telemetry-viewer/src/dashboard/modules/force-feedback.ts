@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 import uPlot from "uplot";
 import { createPanel, type PanelHandle, type PanelCallbacks } from "../panel";
 import { createGauge } from "../widgets/gauge";
@@ -69,12 +70,12 @@ export function createForceFeedbackModule(frameSource: FrameSource, callbacks?: 
 
     const title = document.createElement("span");
     title.className = "panel-title";
-    title.textContent = "FORCE FEEDBACK";
+    setText(title, "FORCE FEEDBACK");
     header.appendChild(title);
 
     const closeBtn = document.createElement("button");
     closeBtn.className = "vib-fs-close";
-    closeBtn.textContent = "\u2715";
+    setText(closeBtn, "\u2715");
     closeBtn.addEventListener("click", closeFullscreen);
     header.appendChild(closeBtn);
 
@@ -94,11 +95,11 @@ export function createForceFeedbackModule(frameSource: FrameSource, callbacks?: 
 
       const label = document.createElement("span");
       label.className = "vib-fs-tile-label";
-      label.textContent = ch.label;
+      setText(label, ch.label);
 
       const value = document.createElement("span");
       value.className = "vib-fs-tile-value";
-      value.textContent = "--";
+      setText(value, "--");
 
       tileHeader.appendChild(label);
       tileHeader.appendChild(value);
@@ -165,7 +166,7 @@ export function createForceFeedbackModule(frameSource: FrameSource, callbacks?: 
           if (tile.plot) tile.plot.setData([tile.outTimes.subarray(0, count), tile.outValues.subarray(0, count)]);
           const current = tile.outValues[count - 1];
           // The chart plots the history; the text is the catalog text of the newest frame.
-          tile.valueEl.textContent = latest ? fieldText(latest, tile.field) : current.toFixed(2);
+          setText(tile.valueEl, latest ? fieldText(latest, tile.field) : current.toFixed(2));
         }
       }
       fsRafId = requestAnimationFrame(updateLoop);

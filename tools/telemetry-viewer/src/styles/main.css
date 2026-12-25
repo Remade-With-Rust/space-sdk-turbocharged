@@ -127,6 +127,10 @@
   --radius: var(--radius-default);
 
   /* ── Transitions ── */
+  /* ease-out in 36 and in 15 steps: 30 a second for the two pulses below. Each step is a repaint, so a smooth curve
+     costs one on every screen refresh. */
+  --ease-out-36: linear(0.023 0% 2.778%, 0.069 2.778% 5.556%, 0.113 5.556% 8.333%, 0.156 8.333% 11.11%, 0.199 11.11% 13.89%, 0.24 13.89% 16.67%, 0.28 16.67% 19.44%, 0.32 19.44% 22.22%, 0.359 22.22% 25%, 0.397 25% 27.78%, 0.434 27.78% 30.56%, 0.471 30.56% 33.33%, 0.506 33.33% 36.11%, 0.541 36.11% 38.89%, 0.574 38.89% 41.67%, 0.607 41.67% 44.44%, 0.639 44.44% 47.22%, 0.67 47.22% 50%, 0.699 50% 52.78%, 0.728 52.78% 55.56%, 0.756 55.56% 58.33%, 0.783 58.33% 61.11%, 0.808 61.11% 63.89%, 0.832 63.89% 66.67%, 0.855 66.67% 69.44%, 0.877 69.44% 72.22%, 0.897 72.22% 75%, 0.916 75% 77.78%, 0.933 77.78% 80.56%, 0.948 80.56% 83.33%, 0.962 83.33% 86.11%, 0.974 86.11% 88.89%, 0.984 88.89% 91.67%, 0.992 91.67% 94.44%, 0.997 94.44% 97.22%, 1 97.22% 100%);
+  --ease-out-15: linear(0.055 0% 6.667%, 0.161 6.667% 13.33%, 0.26 13.33% 20%, 0.355 20% 26.67%, 0.445 26.67% 33.33%, 0.53 33.33% 40%, 0.61 40% 46.67%, 0.685 46.67% 53.33%, 0.753 53.33% 60%, 0.815 60% 66.67%, 0.87 66.67% 73.33%, 0.918 73.33% 80%, 0.956 80% 86.67%, 0.983 86.67% 93.33%, 0.998 93.33% 100%);
   --transition-fast: 100ms ease;
   --transition-base: 150ms ease;
 }
@@ -1329,7 +1333,7 @@ body::after {
   100% { box-shadow: 0 0 0 0px rgba(0, 212, 170, 0); }
 }
 .status-grid-cell.status-pulsed {
-  animation: status-toggle-pulse 1200ms ease-out;
+  animation: status-toggle-pulse 1200ms var(--ease-out-36);
 }
 .status-flashing {
   animation: status-flash 0.6s ease-in-out infinite alternate;
@@ -1345,7 +1349,7 @@ body::after {
   100% { box-shadow: 0 0 0 0px rgba(0, 212, 170, 0); }
 }
 .status-changed {
-  animation: dot-outline-pulse 500ms ease-out;
+  animation: dot-outline-pulse 500ms var(--ease-out-15);
 }
 
 /* ── Annunciator grid (backlit rectangular cells) ── */

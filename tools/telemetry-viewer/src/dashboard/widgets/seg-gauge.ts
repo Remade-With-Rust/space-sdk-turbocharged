@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
 import { colors } from "../../theme";
 
 const NUM_SEGMENTS = 20;
@@ -52,7 +53,7 @@ export function createSegGauge(label: string, scale: SegGaugeScale = "level"): S
 
   const lbl = document.createElement("span");
   lbl.className = "seg-gauge-label";
-  lbl.textContent = label;
+  setText(lbl, label);
 
   const trackWrap = document.createElement("div");
   trackWrap.className = "seg-gauge-track-wrap";
@@ -83,7 +84,7 @@ export function createSegGauge(label: string, scale: SegGaugeScale = "level"): S
 
   const val = document.createElement("span");
   val.className = "seg-gauge-value";
-  val.textContent = "\u2014";
+  setText(val, "\u2014");
 
   row.appendChild(lbl);
   row.appendChild(trackWrap);

@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+import { setText } from "../text";
+
 export interface AnnunciatorItem {
   key: string;
   label: string;
@@ -74,7 +76,7 @@ export function createAnnunciatorGrid(
 
   const cells: Map<
     string,
-    { cell: HTMLElement; labelEl: HTMLElement; valueEl: HTMLElement | null }
+    { cell: HTMLElement; labelEl: HTMLElement; valueEl: HTMLElement | null; shown?: AnnState }
   > = new Map();
 
   for (const item of items) {
@@ -99,9 +101,12 @@ export function createAnnunciatorGrid(
       if (!upd) continue;
 
       // Update state class
-      entry.cell.classList.remove(...ALL_STATE_CLASSES);
-      const cls = STATE_CLASSES[upd.state];
-      if (cls) entry.cell.classList.add(cls);
+      if (entry.shown !== upd.state) {
+        entry.shown = upd.state;
+        entry.cell.classList.remove(...ALL_STATE_CLASSES);
+        const cls = STATE_CLASSES[upd.state];
+        if (cls) entry.cell.classList.add(cls);
+      }
 
       // Update value sub-label if provided
       if (upd.value !== undefined) {
@@ -111,9 +116,9 @@ export function createAnnunciatorGrid(
           entry.cell.appendChild(valueEl);
           entry.valueEl = valueEl;
         }
-        entry.valueEl.textContent = upd.value;
+        setText(entry.valueEl, upd.value);
       } else if (entry.valueEl) {
-        entry.valueEl.textContent = "";
+        setText(entry.valueEl, "");
       }
     }
   }
