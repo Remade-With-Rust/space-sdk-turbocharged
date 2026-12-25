@@ -29,6 +29,8 @@ interface ChartEntry {
   outValues: Float64Array;
   runningMin: number;
   runningMax: number;
+  /** The history version that the plot shows. -1 forces a redraw. */
+  drawnVersion: number;
 }
 
 export function extractSeries(
@@ -57,10 +59,11 @@ export function extractSeriesInto(
   outValues: Float64Array,
 ): number {
   let count = 0;
+  const keys = path.split(".");
   for (let i = 0; i < view.length; i++) {
     const entry = view.buffer[(view.writePos + i) % view.buffer.length];
     if (!entry || !entry.frame) continue;
-    const val = getValueByPath(entry.frame, path);
+    const val = getValueByPath(entry.frame, keys);
     if (typeof val === "number") {
       outTimes[count] = entry.time / 1000;
       outValues[count] = val;
@@ -218,6 +221,7 @@ export function createChartPane(): {
         const newWidth = entry.contentRect.width;
         if (newWidth > 0 && plot) {
           plot.setSize({ width: Math.floor(newWidth), height: 120 });
+          chartEntry.drawnVersion = -1;
         }
       }
     });
@@ -237,6 +241,7 @@ export function createChartPane(): {
       outValues: new Float64Array(HISTORY_SIZE),
       runningMin: Infinity,
       runningMax: -Infinity,
+      drawnVersion: -1,
     };
 
     return chartEntry;
@@ -261,7 +266,8 @@ export function createChartPane(): {
     const view = telemetryStore.getHistoryView();
 
     for (const [path, entry] of charts) {
-      if (!entry.plot) continue;
+      if (!entry.plot || entry.drawnVersion === view.version) continue;
+      entry.drawnVersion = view.version;
       const count = extractSeriesInto(view, path, entry.outTimes, entry.outValues);
       if (count > 0) {
         const times = entry.outTimes.subarray(0, count);

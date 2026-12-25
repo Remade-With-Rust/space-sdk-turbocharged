@@ -23,7 +23,7 @@ export function createVehiclePowerModule(frameSource: FrameSource, callbacks?: P
   const powerGrid = createStatusGrid(POWER_ITEMS);
 
   const panel = createPanel(
-    { id: "vehicle-power", title: "Power", size: "sm" },
+    { id: "vehicle-power", alwaysUpdate: true, title: "Power", size: "sm" },
     (_container: HTMLElement, frame: TelemetryFrame) => {
       const v = frame.vehicle;
 

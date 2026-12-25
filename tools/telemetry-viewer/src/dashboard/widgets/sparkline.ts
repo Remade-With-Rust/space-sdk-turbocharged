@@ -33,10 +33,12 @@ export function createSparkline(telemetryPath: string, frameSource: FrameSource)
   }, { threshold: 0 });
   visObs.observe(wrapper);
 
+  let drawnVersion = -1;
   function tick(): void {
     if (!open || !plot) return;
-    if (isVisible) {
-      const view = frameSource.getHistoryView();
+    const view = frameSource.getHistoryView();
+    if (isVisible && view.version !== drawnVersion) {
+      drawnVersion = view.version;
       const count = extractSeriesInto(view, telemetryPath, outTimes, outValues);
       if (count > 0) {
         plot.setData([outTimes.subarray(0, count), outValues.subarray(0, count)]);

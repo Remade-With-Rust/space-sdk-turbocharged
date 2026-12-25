@@ -11,6 +11,8 @@ export interface PanelCallbacks {
 }
 
 export interface PanelOptions {
+  /** Set by modules that keep a history or a memory in onUpdate, or that hide themselves. */
+  alwaysUpdate?: boolean;
   id: string;
   title: string;
   size?: "sm" | "md" | "lg";
@@ -24,6 +26,18 @@ export interface PanelHandle {
   setDisabled(disabled: boolean): void;
   setEditMode(editing: boolean): void;
   destroy(): void;
+}
+
+// One observer for all panels. A panel outside the scroll area keeps its picture and refreshes it once a second.
+const ASLEEP_MS = 1000;
+const onSight = new Map<Element, (visible: boolean) => void>();
+let watcher: IntersectionObserver | null = null;
+function watch(el: HTMLElement, fn: (visible: boolean) => void): void {
+  watcher ??= new IntersectionObserver((entries) => {
+    for (const e of entries) onSight.get(e.target)?.(e.isIntersecting);
+  }, { root: document.getElementById("content"), rootMargin: "80px" });
+  onSight.set(el, fn);
+  watcher.observe(el);
 }
 
 export function createPanel(
@@ -123,20 +137,37 @@ export function createPanel(
   function resetStaleTimer(): void {
     if (staleTimer) clearTimeout(staleTimer);
     staleTimer = setTimeout(() => {
+      waiting = false;
       // No frame received for STALE_MS — show disabled overlay
       setDisabled(true);
     }, STALE_MS);
   }
 
+  let awake = true;
+  let drawnAt = -Infinity;
+  let waiting = false; // a frame arrived that this panel has not drawn yet
+  if (!opts.alwaysUpdate) {
+    watch(section, (visible) => {
+      awake = visible;
+      if (visible && waiting) schedule();
+    });
+  }
+
   const unsubFrame = source.onFrame((frame: TelemetryFrame) => {
     latestFrame = frame;
+    waiting = true;
     resetStaleTimer();
+    if (awake || performance.now() - drawnAt >= ASLEEP_MS) schedule();
+  });
 
+  function schedule(): void {
     if (!rafScheduled) {
       rafScheduled = true;
       requestAnimationFrame(() => {
         rafScheduled = false;
         if (destroyed) return;
+        waiting = false;
+        drawnAt = performance.now();
         if (latestFrame) {
           try {
             onUpdate(content, latestFrame);
@@ -146,13 +177,14 @@ export function createPanel(
         }
       });
     }
-  });
+  }
 
   // Show disabled overlay immediately on disconnect
   let unsubStatus: (() => void) | undefined;
   if (opts.disabledOverlay) {
     unsubStatus = source.onStatus((status) => {
       if (status.state === "disconnected") {
+        waiting = false;
         if (staleTimer) clearTimeout(staleTimer);
         setDisabled(true);
       }
@@ -173,6 +205,8 @@ export function createPanel(
 
   function destroy(): void {
     destroyed = true;
+    watcher?.unobserve(section);
+    onSight.delete(section);
     unsubFrame();
     if (unsubStatus) unsubStatus();
     if (staleTimer) clearTimeout(staleTimer);

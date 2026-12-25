@@ -55,7 +55,7 @@ export function createGMeterHybridModule(frameSource: FrameSource, callbacks?: P
   ro.observe(canvas);
 
   const panel = createPanel(
-    { id: "g-meter-hybrid", title: "G-Meter", size: "sm", disabledOverlay: "NO FLIGHT DATA" },
+    { id: "g-meter-hybrid", alwaysUpdate: true, title: "G-Meter", size: "sm", disabledOverlay: "NO FLIGHT DATA" },
     (_container: HTMLElement, frame: TelemetryFrame) => {
       const v = frame.vehicle;
 

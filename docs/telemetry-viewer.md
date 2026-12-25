@@ -71,8 +71,10 @@ Data flow:
 3. The backend converts each frame to JSON and adds a catalog reading
    for each catalog field that has data in the frame. A reading holds
    the formatted text, the text without the unit, and the number.
-4. The backend keeps only the newest frame. The frontend gets it with
-   the `get_latest_frame` command, once for each display refresh.
+4. The backend keeps only the newest frame. The frontend asks for it with
+   the `get_latest_frame` command. The backend answers when the next
+   frame arrives, or with `null` after one second without a frame.
+   Events of a frame that the frontend didn't take move to the next one.
 5. The frontend updates the dashboard and the raw data view.
 
 ## Build the viewer

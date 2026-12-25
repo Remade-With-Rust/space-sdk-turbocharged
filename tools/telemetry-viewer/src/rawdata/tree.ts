@@ -16,8 +16,8 @@ export interface TreeViewHandle {
   destroy(): void;
 }
 
-export function getValueByPath(obj: unknown, path: string): unknown {
-  const parts = path.split(".");
+export function getValueByPath(obj: unknown, path: string | readonly string[]): unknown {
+  const parts = typeof path === "string" ? path.split(".") : path;
   let current: unknown = obj;
   for (const part of parts) {
     if (current == null || typeof current !== "object") {
@@ -264,6 +264,8 @@ export function createTreeView(frameSource: FrameSource): TreeViewHandle {
     }
   }
 
+  const changed: HTMLSpanElement[] = [];
+
   function updateLeafValue(fullPath: string, val: unknown): void {
     const valueSpan = valueSpanMap.get(fullPath);
     if (!valueSpan) return;
@@ -275,11 +277,17 @@ export function createTreeView(frameSource: FrameSource): TreeViewHandle {
       valueSpan.textContent = formatted;
       previousValues.set(fullPath, formatted);
 
-      // Retrigger CSS animation by removing, forcing reflow, then re-adding
-      valueSpan.classList.remove("changed");
-      void valueSpan.offsetWidth; // force reflow for WebView2 animation retrigger
-      valueSpan.classList.add("changed");
+      changed.push(valueSpan);
     }
+  }
+
+  /** Restarts the highlight of every changed value. One forced reflow is enough for all of them. */
+  function highlightChanged(): void {
+    if (changed.length === 0) return;
+    for (const span of changed) span.classList.remove("changed");
+    void container.offsetWidth; // force reflow for WebView2 animation retrigger
+    for (const span of changed) span.classList.add("changed");
+    changed.length = 0;
   }
 
   let lastUpdateTime = 0;
@@ -309,6 +317,7 @@ export function createTreeView(frameSource: FrameSource): TreeViewHandle {
       lastStructureSignature = sig;
     } else {
       updateValues(frame, "");
+      highlightChanged();
     }
     lastFrameRef = frame;
   });

@@ -114,7 +114,7 @@ export function createActorVitalsModule(frameSource: FrameSource, callbacks?: Pa
   ro.observe(canvas);
 
   const panel = createPanel(
-    { id: "actor-vitals", title: "Actor Vitals", size: "md", disabledOverlay: "NO PLAYER" },
+    { id: "actor-vitals", alwaysUpdate: true, title: "Actor Vitals", size: "md", disabledOverlay: "NO PLAYER" },
     (_container: HTMLElement, frame: TelemetryFrame) => {
       const vitals = frame.actor.vitals;
 

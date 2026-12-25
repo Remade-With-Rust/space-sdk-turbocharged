@@ -137,7 +137,7 @@ export function createGameDebugModule(frameSource: FrameSource, callbacks?: Pane
   universeTime.value.classList.add("instr-reading-value--text");
 
   const panel = createPanel(
-    { id: "game-debug", title: "Game Debug Info", size: "sm", disabledOverlay: "DEBUG INFO OFF" },
+    { id: "game-debug", alwaysUpdate: true, title: "Game Debug Info", size: "sm", disabledOverlay: "DEBUG INFO OFF" },
     (_container: HTMLElement, frame: TelemetryFrame) => {
       const debug = frame.game.debug;
       if (!debug) {

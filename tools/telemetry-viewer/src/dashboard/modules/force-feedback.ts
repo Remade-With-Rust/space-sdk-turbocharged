@@ -127,6 +127,10 @@ export function createForceFeedbackModule(frameSource: FrameSource, callbacks?: 
     document.body.appendChild(overlay);
     fsOverlay = overlay;
 
+    // What the charts show now. -1 forces a redraw.
+    let drawnVersion = -1;
+    let drawnFrame: TelemetryFrame | null = null;
+
     // Now that elements are in the DOM, create uPlot instances
     for (const tile of fsTiles) {
       const width = tile.plotWrap.clientWidth || 300;
@@ -140,6 +144,7 @@ export function createForceFeedbackModule(frameSource: FrameSource, callbacks?: 
           const w = entry.contentRect.width;
           if (w > 0 && plot) {
             plot.setSize({ width: Math.floor(w), height: FS_CHART_HEIGHT });
+            drawnVersion = -1;
           }
         }
       });
@@ -150,13 +155,16 @@ export function createForceFeedbackModule(frameSource: FrameSource, callbacks?: 
     // RAF update loop
     function updateLoop(): void {
       const view: HistoryView = telemetryStore.getHistoryView();
-      for (const tile of fsTiles) {
+      const latest = telemetryStore.getLatestFrame();
+      const stale = view.version !== drawnVersion || latest !== drawnFrame;
+      drawnVersion = view.version;
+      drawnFrame = latest;
+      for (const tile of stale ? fsTiles : []) {
         const count = extractSeriesInto(view, tile.telemetryPath, tile.outTimes, tile.outValues);
         if (count > 0) {
           if (tile.plot) tile.plot.setData([tile.outTimes.subarray(0, count), tile.outValues.subarray(0, count)]);
           const current = tile.outValues[count - 1];
           // The chart plots the history; the text is the catalog text of the newest frame.
-          const latest = telemetryStore.getLatestFrame();
           tile.valueEl.textContent = latest ? fieldText(latest, tile.field) : current.toFixed(2);
         }
       }

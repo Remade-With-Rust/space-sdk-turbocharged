@@ -29,12 +29,15 @@ export type ConnectionStatus =
 type FrameCallback = (frame: TelemetryFrame) => void;
 type StatusCallback = (status: ConnectionStatus) => void;
 
-const HISTORY_SIZE = 900; // 30 seconds at 30 Hz
+const HISTORY_SIZE = 900; // 45 seconds at 20 Hz
+const POLL_RETRY_MS = 250;
 
 export interface HistoryView {
   readonly buffer: readonly (TimestampedFrame | undefined)[];
   readonly writePos: number;
   readonly length: number;
+  /** Goes up by one for every stored frame. */
+  readonly version: number;
 }
 
 class TelemetryStore {
@@ -44,11 +47,14 @@ class TelemetryStore {
 
   private historyIndex = 0;
   private historyFull = false;
+  private historyVersion = 0;
   private _historyView: HistoryView | null = null;
   private frameListeners: Set<FrameCallback> = new Set();
   private statusListeners: Set<StatusCallback> = new Set();
   private unlisteners: UnlistenFn[] = [];
   private polling = false;
+  /** True while pollLoop runs. There is never more than one. */
+  private asking = false;
   // When the game last rejected the passphrase.
   private authFailedAt = 0;
 
@@ -77,49 +83,50 @@ class TelemetryStore {
   }
 
   /**
-   * Poll for frames using requestAnimationFrame + invoke("get_latest_frame").
-   * This keeps the browser's event loop in control — RAF only fires when the
-   * browser is ready to render, so rendering and user interaction never starve.
-   * This replaces the previous app.emit("telemetry-frame") push model which
-   * caused WebView2's ExecuteScriptAsync queue to block RAF and rendering.
+   * Ask for one frame at a time with invoke("get_latest_frame"). The backend holds its answer until the next frame
+   * arrives, or for one second, so the page asks once per frame and rests in between.
+   * The page still sets the pace: a slow page asks less often and gets the newest frame.
+   * Don't push frames with app.emit(): WebView2's ExecuteScriptAsync queue then blocks RAF and rendering.
    */
   private startPolling(): void {
-    if (this.polling) return;
     this.polling = true;
+    // After a quick reconnect the last request can still be open. Its loop then goes on.
+    if (this.asking) return;
+    this.asking = true;
+    void this.pollLoop().finally(() => { this.asking = false; });
+  }
 
-    const poll = () => {
-      if (!this.polling) return;
+  private async pollLoop(): Promise<void> {
+    while (this.polling) {
+      try {
+        const frame = await invoke<TelemetryFrame | null>("get_latest_frame");
+        if (frame && this.polling) this.storeFrame(frame);
+      } catch (err) {
+        console.error("[telemetry] poll error:", err);
+        await new Promise((resolve) => window.setTimeout(resolve, POLL_RETRY_MS));
+      }
+    }
+  }
 
-      invoke<TelemetryFrame | null>("get_latest_frame")
-        .then((frame) => {
-          if (frame) {
-            // Frame validation — skip malformed frames
-            if (!frame.vehicle || !frame.actor || !frame.events || !frame.force_feedback) {
-              console.warn("[telemetry] skipping malformed frame:", Object.keys(frame));
-              if (this.polling) requestAnimationFrame(poll);
-              return;
-            }
-            this.latestFrame = frame;
-            this.history[this.historyIndex] = { time: Date.now(), frame };
-            this.historyIndex = (this.historyIndex + 1) % HISTORY_SIZE;
-            if (this.historyIndex === 0) this.historyFull = true;
+  private storeFrame(frame: TelemetryFrame): void {
+    // Frame validation — skip malformed frames
+    if (!frame.vehicle || !frame.actor || !frame.events || !frame.force_feedback) {
+      console.warn("[telemetry] skipping malformed frame:", Object.keys(frame));
+      return;
+    }
+    this.latestFrame = frame;
+    this.history[this.historyIndex] = { time: Date.now(), frame };
+    this.historyIndex = (this.historyIndex + 1) % HISTORY_SIZE;
+    if (this.historyIndex === 0) this.historyFull = true;
+    this.historyVersion++;
 
-            for (const fn of this.frameListeners) {
-              try {
-                fn(frame);
-              } catch (err) {
-                console.error("[telemetry] listener threw:", err);
-              }
-            }
-          }
-          if (this.polling) requestAnimationFrame(poll);
-        })
-        .catch((err) => {
-          console.error("[telemetry] poll error:", err);
-          if (this.polling) requestAnimationFrame(poll);
-        });
-    };
-    requestAnimationFrame(poll);
+    for (const fn of this.frameListeners) {
+      try {
+        fn(frame);
+      } catch (err) {
+        console.error("[telemetry] listener threw:", err);
+      }
+    }
   }
 
   private stopPolling(): void {
@@ -169,6 +176,7 @@ class TelemetryStore {
         buffer: this.history,
         get writePos() { return store.historyFull ? store.historyIndex : 0; },
         get length() { return store.historyFull ? HISTORY_SIZE : store.historyIndex; },
+        get version() { return store.historyVersion; },
       };
     }
     return this._historyView;

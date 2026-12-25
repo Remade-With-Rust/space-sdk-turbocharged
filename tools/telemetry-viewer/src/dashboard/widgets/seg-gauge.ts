@@ -75,13 +75,19 @@ export function createSegGauge(label: string, scale: SegGaugeScale = "level"): S
   row.appendChild(trackWrap);
   row.appendChild(val);
 
+  // What the segments show now. Only those that change are written.
+  let shownFilled = 0;
+  let shownColor = "";
+
   function update(value: number, text: string): void {
     const clamped = Math.min(Math.max(value, 0), 1);
     const filled = Math.round(clamped * NUM_SEGMENTS);
 
     const color = fillColor(scale, clamped);
 
-    for (let i = 0; i < NUM_SEGMENTS; i++) {
+    const from = color === shownColor ? Math.min(filled, shownFilled) : 0;
+    const to = Math.max(filled, shownFilled);
+    for (let i = from; i < to; i++) {
       if (i < filled) {
         segments[i].style.background = color;
         segments[i].style.boxShadow = `0 0 3px ${color}40`;
@@ -90,8 +96,10 @@ export function createSegGauge(label: string, scale: SegGaugeScale = "level"): S
         segments[i].style.boxShadow = "";
       }
     }
+    shownFilled = filled;
+    shownColor = color;
 
-    val.textContent = text;
+    if (val.textContent !== text) val.textContent = text;
   }
 
   return { element: row, update };

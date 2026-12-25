@@ -163,7 +163,7 @@ export function createVehicleQuantumModule(frameSource: FrameSource, callbacks?:
   const memory = new TripMemory();
 
   const panel = createPanel(
-    { id: "vehicle-quantum", title: "Quantum Drive", size: "sm", disabledOverlay: "NO QUANTUM DRIVE" },
+    { id: "vehicle-quantum", alwaysUpdate: true, title: "Quantum Drive", size: "sm", disabledOverlay: "NO QUANTUM DRIVE" },
     (_container: HTMLElement, frame: TelemetryFrame) => {
       const qt = frame.vehicle.state.quantum_travel;
       if (!qt) {
