@@ -7,6 +7,20 @@ import { colors } from "../../theme";
 const NUM_SEGMENTS = 20;
 
 /**
+ * The colour that the CSS filter brightness(1.1) makes of `hex`. Worked out once: as a filter, each of the hundreds
+ * of segments is a drawing pass of its own on every redraw.
+ */
+function brighter(hex: string): string {
+  const channel = (at: number) =>
+    Math.min(255, Math.round(parseInt(hex.slice(at, at + 2), 16) * 1.1)).toString(16).padStart(2, "0");
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+}
+
+const NOMINAL = brighter(colors.nominal);
+const CAUTION = brighter(colors.caution);
+const WARNING = brighter(colors.warning);
+
+/**
  * How the fill colour reads the value:
  * - level: a reserve where full is good, such as hull, shields or fuel. Red when low.
  * - load: a strain where full is bad. Red when high.
@@ -17,11 +31,11 @@ export type SegGaugeScale = "level" | "load" | "progress";
 function fillColor(scale: SegGaugeScale, v: number): string {
   switch (scale) {
     case "level":
-      return v > 0.6 ? colors.nominal : v > 0.3 ? colors.caution : colors.warning;
+      return v > 0.6 ? NOMINAL : v > 0.3 ? CAUTION : WARNING;
     case "load":
-      return v < 0.6 ? colors.nominal : v < 0.85 ? colors.caution : colors.warning;
+      return v < 0.6 ? NOMINAL : v < 0.85 ? CAUTION : WARNING;
     case "progress":
-      return v >= 0.999 ? colors.nominal : colors.caution;
+      return v >= 0.999 ? NOMINAL : CAUTION;
   }
 }
 

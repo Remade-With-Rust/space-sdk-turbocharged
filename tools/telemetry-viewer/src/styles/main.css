@@ -247,11 +247,6 @@ body::after {
   box-shadow: 0 0 4px currentColor, 0 0 10px currentColor;
 }
 
-/* Segmented gauge filled segments bloom */
-.seg-gauge-seg {
-  filter: brightness(1.1);
-}
-
 /* Data values — subtle phosphor glow */
 .data-cell-value--accent,
 .instr-reading-value--accent,
@@ -1067,6 +1062,10 @@ body::after {
   overflow: hidden;
   position: relative;
 }
+/* Outside the scroll area, see panel.ts. */
+.panel--away * {
+  transition: none !important;
+}
 /* Corner bracket decorations */
 .panel::before,
 .panel::after {
@@ -1426,12 +1425,13 @@ body::after {
   color: var(--warning);
 }
 
+/* The lamps switch hard, so each state holds until the next one (step-end) and nothing runs in between. */
 /* Minor flash — amber hard blink, 300ms */
 .ann-flash-minor {
-  animation: ann-blink-caution 300ms linear infinite;
+  animation: ann-blink-caution 300ms step-end infinite;
 }
 @keyframes ann-blink-caution {
-  0%, 49.9% {
+  0% {
     background: rgba(224, 165, 38, 0.14);
     border-color: rgba(224, 165, 38, 0.40);
     box-shadow: inset 0 0 12px rgba(224, 165, 38, 0.10);
@@ -1444,19 +1444,19 @@ body::after {
 }
 .ann-flash-minor .ann-label,
 .ann-flash-minor .ann-value {
-  animation: ann-text-caution 300ms linear infinite;
+  animation: ann-text-caution 300ms step-end infinite;
 }
 @keyframes ann-text-caution {
-  0%, 49.9% { color: var(--caution); }
+  0% { color: var(--caution); }
   50%, 100% { color: var(--text-muted); }
 }
 
 /* Major flash — red hard blink, 150ms (urgent!) */
 .ann-flash-major {
-  animation: ann-blink-warning 150ms linear infinite;
+  animation: ann-blink-warning 150ms step-end infinite;
 }
 @keyframes ann-blink-warning {
-  0%, 49.9% {
+  0% {
     background: rgba(218, 54, 51, 0.18);
     border-color: rgba(218, 54, 51, 0.50);
     box-shadow:
@@ -1471,10 +1471,10 @@ body::after {
 }
 .ann-flash-major .ann-label,
 .ann-flash-major .ann-value {
-  animation: ann-text-warning 150ms linear infinite;
+  animation: ann-text-warning 150ms step-end infinite;
 }
 @keyframes ann-text-warning {
-  0%, 49.9% { color: #ff4844; }
+  0% { color: #ff4844; }
   50%, 100% { color: var(--text-muted); }
 }
 
@@ -1815,7 +1815,7 @@ body::after {
 }
 .seg-gauge-seg {
   flex: 1;
-  background: var(--surface-inset);
+  background: #040812; /* --surface-inset, 10% brighter. The filled colours are made brighter in seg-gauge.ts. */
   border-radius: 1px;
   transition: background 80ms, box-shadow 80ms;
 }

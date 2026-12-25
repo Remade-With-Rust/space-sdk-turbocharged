@@ -146,12 +146,13 @@ export function createPanel(
   let awake = true;
   let drawnAt = -Infinity;
   let waiting = false; // a frame arrived that this panel has not drawn yet
-  if (!opts.alwaysUpdate) {
-    watch(section, (visible) => {
-      awake = visible;
-      if (visible && waiting) schedule();
-    });
-  }
+  watch(section, (visible) => {
+    // Fades nobody can see are switched off. They would run on every screen refresh.
+    section.classList.toggle("panel--away", !visible);
+    if (opts.alwaysUpdate) return;
+    awake = visible;
+    if (visible && waiting) schedule();
+  });
 
   const unsubFrame = source.onFrame((frame: TelemetryFrame) => {
     latestFrame = frame;
