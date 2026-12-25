@@ -2,11 +2,13 @@
 //
 // SPDX-License-Identifier: LicenseRef-StarCitizen-Developer-Terms
 
+use std::sync::Arc;
+
 use serde::Serialize;
 
 use sc_telemetry_client::TrackedContract;
 
-use crate::catalog::write_readings;
+use crate::catalog::Readings;
 use crate::proto;
 
 #[derive(Serialize, Clone, Default)]
@@ -223,40 +225,40 @@ impl From<proto::ForceFeedbackFrame> for JsForceFeedbackFrame {
     }
 }
 
-fn actor_locomotion_state_to_string(value: i32) -> String {
+fn actor_locomotion_state_to_string(value: i32) -> &'static str {
     use proto::ActorLocomotionState;
     match ActorLocomotionState::try_from(value).unwrap_or(ActorLocomotionState::Unspecified) {
-        ActorLocomotionState::Unspecified => "unspecified".to_string(),
-        ActorLocomotionState::OnFoot => "on_foot".to_string(),
-        ActorLocomotionState::Eva => "eva".to_string(),
-        ActorLocomotionState::Seated => "seated".to_string(),
+        ActorLocomotionState::Unspecified => "unspecified",
+        ActorLocomotionState::OnFoot => "on_foot",
+        ActorLocomotionState::Eva => "eva",
+        ActorLocomotionState::Seated => "seated",
     }
 }
 
-fn actor_crew_role_to_string(value: i32) -> String {
+fn actor_crew_role_to_string(value: i32) -> &'static str {
     use proto::ActorCrewRole;
     match ActorCrewRole::try_from(value).unwrap_or(ActorCrewRole::Unspecified) {
-        ActorCrewRole::Unspecified => "unspecified".to_string(),
-        ActorCrewRole::Pilot => "pilot".to_string(),
-        ActorCrewRole::Gunner => "gunner".to_string(),
-        ActorCrewRole::Crew => "crew".to_string(),
+        ActorCrewRole::Unspecified => "unspecified",
+        ActorCrewRole::Pilot => "pilot",
+        ActorCrewRole::Gunner => "gunner",
+        ActorCrewRole::Crew => "crew",
     }
 }
 
-fn actor_operator_mode_to_string(value: i32) -> String {
+fn actor_operator_mode_to_string(value: i32) -> &'static str {
     use proto::ActorOperatorMode;
     match ActorOperatorMode::try_from(value).unwrap_or(ActorOperatorMode::Unspecified) {
-        ActorOperatorMode::Unspecified => "unspecified".to_string(),
-        ActorOperatorMode::Inactive => "inactive".to_string(),
-        ActorOperatorMode::Flight => "flight".to_string(),
-        ActorOperatorMode::Combat => "combat".to_string(),
-        ActorOperatorMode::Turret => "turret".to_string(),
-        ActorOperatorMode::Missile => "missile".to_string(),
-        ActorOperatorMode::Scanning => "scanning".to_string(),
-        ActorOperatorMode::Mining => "mining".to_string(),
-        ActorOperatorMode::QuantumNavigation => "quantum_navigation".to_string(),
-        ActorOperatorMode::Refuel => "refuel".to_string(),
-        ActorOperatorMode::Salvage => "salvage".to_string(),
+        ActorOperatorMode::Unspecified => "unspecified",
+        ActorOperatorMode::Inactive => "inactive",
+        ActorOperatorMode::Flight => "flight",
+        ActorOperatorMode::Combat => "combat",
+        ActorOperatorMode::Turret => "turret",
+        ActorOperatorMode::Missile => "missile",
+        ActorOperatorMode::Scanning => "scanning",
+        ActorOperatorMode::Mining => "mining",
+        ActorOperatorMode::QuantumNavigation => "quantum_navigation",
+        ActorOperatorMode::Refuel => "refuel",
+        ActorOperatorMode::Salvage => "salvage",
     }
 }
 
@@ -339,36 +341,42 @@ impl From<proto::ActorLocation> for JsActorLocation {
     }
 }
 
-#[derive(Serialize, Clone, Default)]
-pub struct JsContractDetails {
-    pub contract_id: String,
-    pub title: String,
-    pub giver_name: String,
-    pub current_objective: Option<String>,
-    pub objectives_completed: u32,
-    pub objectives_total: u32,
-    pub ends_at_unix_ms: Option<i64>,
+#[derive(Serialize)]
+struct JsContractDetails<'a> {
+    contract_id: &'a str,
+    title: &'a str,
+    giver_name: &'a str,
+    current_objective: Option<&'a str>,
+    objectives_completed: u32,
+    objectives_total: u32,
+    ends_at_unix_ms: Option<i64>,
 }
 
-impl From<proto::ContractDetails> for JsContractDetails {
-    fn from(v: proto::ContractDetails) -> Self {
-        Self {
-            contract_id: v.contract_id,
-            title: v.title,
-            giver_name: v.giver_name,
-            current_objective: v.current_objective.map(|o| o.text),
-            objectives_completed: v.objectives_completed,
-            objectives_total: v.objectives_total,
-            ends_at_unix_ms: v.ends_at_unix_ms,
-        }
-    }
+/// The details stay the same for many frames, so a frame shares them with the latch and copies nothing.
+fn contract_details<S: serde::Serializer>(
+    details: &Option<Arc<proto::ContractDetails>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    details
+        .as_deref()
+        .map(|d| JsContractDetails {
+            contract_id: &d.contract_id,
+            title: &d.title,
+            giver_name: &d.giver_name,
+            current_objective: d.current_objective.as_ref().map(|o| o.text.as_str()),
+            objectives_completed: d.objectives_completed,
+            objectives_total: d.objectives_total,
+            ends_at_unix_ms: d.ends_at_unix_ms,
+        })
+        .serialize(serializer)
 }
 
 #[derive(Serialize, Clone, Default)]
 pub struct JsTrackedContract {
     pub revision: u32,
     /// The last details received. They belong to an older revision while `pending` is true.
-    pub details: Option<JsContractDetails>,
+    #[serde(serialize_with = "contract_details")]
+    pub details: Option<Arc<proto::ContractDetails>>,
     pub pending: bool,
 }
 
@@ -376,7 +384,7 @@ impl From<&TrackedContract> for JsTrackedContract {
     fn from(v: &TrackedContract) -> Self {
         Self {
             revision: v.revision,
-            details: v.details.as_deref().cloned().map(Into::into),
+            details: v.details.clone(),
             pending: v.pending(),
         }
     }
@@ -384,11 +392,11 @@ impl From<&TrackedContract> for JsTrackedContract {
 
 #[derive(Serialize, Clone, Default)]
 pub struct JsActorState {
-    pub locomotion: String,
-    pub crew_role: String,
+    pub locomotion: &'static str,
+    pub crew_role: &'static str,
     pub seat_name: String,
     pub uec_balance: i64,
-    pub operator_mode: Option<String>,
+    pub operator_mode: Option<&'static str>,
     pub location: Option<JsActorLocation>,
     /// Filled from a `ContractLatch`, because a single frame doesn't carry the details.
     pub tracked_contract: Option<JsTrackedContract>,
@@ -431,25 +439,25 @@ impl From<proto::ActorFrame> for JsActorFrame {
 
 #[derive(Serialize, Clone, Default)]
 pub struct JsVehicleDoorState {
-    pub open_state: String,
-    pub lock_state: String,
+    pub open_state: &'static str,
+    pub lock_state: &'static str,
 }
 
-fn door_open_state_to_string(value: i32) -> String {
+fn door_open_state_to_string(value: i32) -> &'static str {
     use proto::vehicle_door_state::DoorOpenState;
     match DoorOpenState::try_from(value).unwrap_or(DoorOpenState::Unspecified) {
-        DoorOpenState::Unspecified => "unspecified".to_string(),
-        DoorOpenState::Opened => "opened".to_string(),
-        DoorOpenState::Closed => "closed".to_string(),
+        DoorOpenState::Unspecified => "unspecified",
+        DoorOpenState::Opened => "opened",
+        DoorOpenState::Closed => "closed",
     }
 }
 
-fn door_lock_state_to_string(value: i32) -> String {
+fn door_lock_state_to_string(value: i32) -> &'static str {
     use proto::vehicle_door_state::DoorLockState;
     match DoorLockState::try_from(value).unwrap_or(DoorLockState::Unspecified) {
-        DoorLockState::Unspecified => "unspecified".to_string(),
-        DoorLockState::Unlocked => "unlocked".to_string(),
-        DoorLockState::Locked => "locked".to_string(),
+        DoorLockState::Unspecified => "unspecified",
+        DoorLockState::Unlocked => "unlocked",
+        DoorLockState::Locked => "locked",
     }
 }
 
@@ -462,31 +470,31 @@ impl From<proto::VehicleDoorState> for JsVehicleDoorState {
     }
 }
 
-fn annunciator_state_to_string(value: i32) -> String {
+fn annunciator_state_to_string(value: i32) -> &'static str {
     use proto::vehicle_annunciator::AnnunciatorState;
     match AnnunciatorState::try_from(value).unwrap_or(AnnunciatorState::Unspecified) {
-        AnnunciatorState::Unspecified => "unspecified".to_string(),
-        AnnunciatorState::Nominal => "nominal".to_string(),
-        AnnunciatorState::Off => "off".to_string(),
-        AnnunciatorState::MinorFlashing => "minor_flashing".to_string(),
-        AnnunciatorState::MinorOn => "minor_on".to_string(),
-        AnnunciatorState::MajorFlashing => "major_flashing".to_string(),
-        AnnunciatorState::MajorOn => "major_on".to_string(),
+        AnnunciatorState::Unspecified => "unspecified",
+        AnnunciatorState::Nominal => "nominal",
+        AnnunciatorState::Off => "off",
+        AnnunciatorState::MinorFlashing => "minor_flashing",
+        AnnunciatorState::MinorOn => "minor_on",
+        AnnunciatorState::MajorFlashing => "major_flashing",
+        AnnunciatorState::MajorOn => "major_on",
     }
 }
 
 #[derive(Serialize, Clone, Default)]
 pub struct JsVehicleAnnunciator {
-    pub pwr: String,
-    pub wpn: String,
-    pub thr: String,
-    pub shld: String,
-    pub cool: String,
-    pub qdrv: String,
-    pub radr: String,
-    pub prox: String,
-    pub hit: String,
-    pub misl: String,
+    pub pwr: &'static str,
+    pub wpn: &'static str,
+    pub thr: &'static str,
+    pub shld: &'static str,
+    pub cool: &'static str,
+    pub qdrv: &'static str,
+    pub radr: &'static str,
+    pub prox: &'static str,
+    pub hit: &'static str,
+    pub misl: &'static str,
 }
 
 impl From<proto::VehicleAnnunciator> for JsVehicleAnnunciator {
@@ -555,25 +563,25 @@ impl From<proto::VehicleFlightSettings> for JsVehicleFlightSettings {
     }
 }
 
-fn deployment_state_to_string(value: i32) -> String {
+fn deployment_state_to_string(value: i32) -> &'static str {
     use proto::VehicleComponentDeploymentState;
     match VehicleComponentDeploymentState::try_from(value)
         .unwrap_or(VehicleComponentDeploymentState::Unspecified)
     {
-        VehicleComponentDeploymentState::Unspecified => "unspecified".to_string(),
-        VehicleComponentDeploymentState::Retracted => "retracted".to_string(),
-        VehicleComponentDeploymentState::Deploying => "deploying".to_string(),
-        VehicleComponentDeploymentState::Deployed => "deployed".to_string(),
-        VehicleComponentDeploymentState::Retracting => "retracting".to_string(),
+        VehicleComponentDeploymentState::Unspecified => "unspecified",
+        VehicleComponentDeploymentState::Retracted => "retracted",
+        VehicleComponentDeploymentState::Deploying => "deploying",
+        VehicleComponentDeploymentState::Deployed => "deployed",
+        VehicleComponentDeploymentState::Retracting => "retracting",
     }
 }
 
 #[derive(Serialize, Clone, Default)]
 pub struct JsVehicleFlightState {
     pub is_landed: bool,
-    pub gear: Option<String>,
-    pub vtol: Option<String>,
-    pub transformation: Option<String>,
+    pub gear: Option<&'static str>,
+    pub vtol: Option<&'static str>,
+    pub transformation: Option<&'static str>,
 }
 
 impl From<proto::VehicleFlightState> for JsVehicleFlightState {
@@ -684,14 +692,14 @@ impl From<proto::VehiclePowerState> for JsVehiclePowerState {
     }
 }
 
-fn vehicle_type_to_string(value: i32) -> String {
+fn vehicle_type_to_string(value: i32) -> &'static str {
     use proto::VehicleType;
     match VehicleType::try_from(value).unwrap_or(VehicleType::Unspecified) {
-        VehicleType::Unspecified => "unspecified".to_string(),
-        VehicleType::Spaceship => "spaceship".to_string(),
-        VehicleType::Ground => "ground".to_string(),
-        VehicleType::Gravlev => "gravlev".to_string(),
-        VehicleType::Boat => "boat".to_string(),
+        VehicleType::Unspecified => "unspecified",
+        VehicleType::Spaceship => "spaceship",
+        VehicleType::Ground => "ground",
+        VehicleType::Gravlev => "gravlev",
+        VehicleType::Boat => "boat",
     }
 }
 
@@ -711,19 +719,19 @@ impl From<proto::VehicleShields> for JsVehicleShields {
 }
 
 // The game reports master modes missing from the enum, such as SMP, as "unspecified".
-fn vehicle_master_mode_to_string(value: i32) -> String {
+fn vehicle_master_mode_to_string(value: i32) -> &'static str {
     use proto::VehicleMasterMode;
     match VehicleMasterMode::try_from(value).unwrap_or(VehicleMasterMode::Unspecified) {
-        VehicleMasterMode::Unspecified => "unspecified".to_string(),
-        VehicleMasterMode::Navigation => "navigation".to_string(),
-        VehicleMasterMode::Scm => "scm".to_string(),
-        VehicleMasterMode::Stealth => "stealth".to_string(),
+        VehicleMasterMode::Unspecified => "unspecified",
+        VehicleMasterMode::Navigation => "navigation",
+        VehicleMasterMode::Scm => "scm",
+        VehicleMasterMode::Stealth => "stealth",
     }
 }
 
 #[derive(Serialize, Clone, Default)]
 pub struct JsVehicleMasterModeState {
-    pub mode: String,
+    pub mode: &'static str,
     pub spooled: bool,
 }
 
@@ -736,21 +744,21 @@ impl From<proto::VehicleMasterModeState> for JsVehicleMasterModeState {
     }
 }
 
-fn quantum_travel_state_to_string(value: i32) -> String {
+fn quantum_travel_state_to_string(value: i32) -> &'static str {
     use proto::QuantumTravelState;
     match QuantumTravelState::try_from(value).unwrap_or(QuantumTravelState::Unspecified) {
-        QuantumTravelState::Unspecified => "unspecified".to_string(),
-        QuantumTravelState::Off => "off".to_string(),
-        QuantumTravelState::Idle => "idle".to_string(),
-        QuantumTravelState::Aligning => "aligning".to_string(),
-        QuantumTravelState::Traveling => "traveling".to_string(),
-        QuantumTravelState::Cooldown => "cooldown".to_string(),
+        QuantumTravelState::Unspecified => "unspecified",
+        QuantumTravelState::Off => "off",
+        QuantumTravelState::Idle => "idle",
+        QuantumTravelState::Aligning => "aligning",
+        QuantumTravelState::Traveling => "traveling",
+        QuantumTravelState::Cooldown => "cooldown",
     }
 }
 
 #[derive(Serialize, Clone, Default)]
 pub struct JsVehicleQuantumTravel {
-    pub state: String,
+    pub state: &'static str,
     pub spool_ratio: f32,
     pub calibration_ratio: f32,
     pub destination: Option<JsLocationName>,
@@ -776,7 +784,7 @@ pub struct JsVehicleState {
     pub name: String,
     pub class_name: String,
     pub manufacturer: String,
-    pub vehicle_type: String,
+    pub vehicle_type: &'static str,
     pub lights_enabled: bool,
     pub doors: Option<JsVehicleDoorState>,
     pub annunciators: Option<JsVehicleAnnunciator>,
@@ -870,7 +878,7 @@ impl From<proto::WeaponState> for JsWeaponState {
 
 #[derive(Serialize, Clone, Default)]
 pub struct JsCountermeasures {
-    pub cm_type: String,
+    pub cm_type: &'static str,
     pub amount: u32,
 }
 
@@ -883,7 +891,7 @@ impl From<proto::Countermeasures> for JsCountermeasures {
             _ => "Unknown",
         };
         Self {
-            cm_type: cm_type.to_string(),
+            cm_type,
             amount: v.amount,
         }
     }
@@ -910,22 +918,22 @@ impl From<proto::WeaponsFrame> for JsWeaponsFrame {
     }
 }
 
-fn game_event_type_to_string(value: i32) -> String {
+fn game_event_type_to_string(value: i32) -> &'static str {
     use proto::game_event::GameEventType;
     match GameEventType::try_from(value).unwrap_or(GameEventType::Unspecified) {
-        GameEventType::Unspecified => "unspecified".to_string(),
-        GameEventType::ActorSpawn => "actor_spawn".to_string(),
-        GameEventType::ActorDead => "actor_dead".to_string(),
-        GameEventType::ActorEnterSeat => "actor_enter_seat".to_string(),
-        GameEventType::ActorLeaveSeat => "actor_leave_seat".to_string(),
-        GameEventType::ActorRespawn => "actor_respawn".to_string(),
-        GameEventType::ActorDowned => "actor_downed".to_string(),
+        GameEventType::Unspecified => "unspecified",
+        GameEventType::ActorSpawn => "actor_spawn",
+        GameEventType::ActorDead => "actor_dead",
+        GameEventType::ActorEnterSeat => "actor_enter_seat",
+        GameEventType::ActorLeaveSeat => "actor_leave_seat",
+        GameEventType::ActorRespawn => "actor_respawn",
+        GameEventType::ActorDowned => "actor_downed",
     }
 }
 
 #[derive(Serialize, Clone, Default)]
 pub struct JsGameEvent {
-    pub event_type: String,
+    pub event_type: &'static str,
 }
 
 impl From<proto::GameEvent> for JsGameEvent {
@@ -962,13 +970,13 @@ impl From<proto::TurretFrame> for JsTurretFrame {
     }
 }
 
-fn game_state_to_string(value: i32) -> String {
+fn game_state_to_string(value: i32) -> &'static str {
     use proto::GameState;
     match GameState::try_from(value).unwrap_or(GameState::Unspecified) {
-        GameState::Unspecified => "unspecified".to_string(),
-        GameState::FrontEnd => "front_end".to_string(),
-        GameState::Loading => "loading".to_string(),
-        GameState::InGame => "in_game".to_string(),
+        GameState::Unspecified => "unspecified",
+        GameState::FrontEnd => "front_end",
+        GameState::Loading => "loading",
+        GameState::InGame => "in_game",
     }
 }
 
@@ -1060,7 +1068,7 @@ impl From<proto::GameDebugInfo> for JsGameDebugInfo {
 
 #[derive(Serialize, Clone, Default)]
 pub struct JsGameFrame {
-    pub state: String,
+    pub state: &'static str,
     pub menu_open: bool,
     pub game_mode: String,
     /// Set only while `server.game.telemetry.debug.displayinfo` is on.
@@ -1129,15 +1137,16 @@ impl JsTelemetryFrame {
 /// The JSON that the frontend receives for one frame: a [`JsTelemetryFrame`], and as its last key
 /// `fields`, with a reading for each catalog field that has data in this frame, by field id.
 ///
-/// `capacity` is the expected length. `tracked` is as in [`JsTelemetryFrame::from_response`].
+/// `capacity` is the expected length. `readings` keeps the finished readings from frame to frame. `tracked` is as in [`JsTelemetryFrame::from_response`].
 pub fn frame_json(
     v: proto::TelemetryStreamResponse,
     tracked: Option<&TrackedContract>,
     capacity: usize,
+    readings: &mut Readings,
 ) -> serde_json::Result<String> {
     // The readings borrow the frame and the conversion consumes it, so the readings come first.
     let mut fields = Vec::with_capacity(capacity);
-    write_readings(&mut fields, &v)?;
+    readings.write(&mut fields, &v)?;
 
     let mut json = Vec::with_capacity(capacity);
     serde_json::to_writer(&mut json, &JsTelemetryFrame::from_response(v, tracked))?;
@@ -1165,7 +1174,7 @@ mod tests {
             ..Default::default()
         };
         let mut expected = serde_json::to_value(JsTelemetryFrame::from_response(frame.clone(), None)).unwrap();
-        let json: serde_json::Value = serde_json::from_str(&frame_json(frame, None, 0).unwrap()).unwrap();
+        let json: serde_json::Value = serde_json::from_str(&frame_json(frame, None, 0, &mut Readings::default()).unwrap()).unwrap();
         assert_eq!(json["header"]["sequence"], 7);
         assert_eq!(json["fields"]["pwr_shields"]["text"], "ON");
         expected["fields"] = json["fields"].clone();

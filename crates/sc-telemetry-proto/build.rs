@@ -26,6 +26,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     tonic_prost_build::configure()
         .build_server(build_server)
+        .codec_path("crate::codec::SliceCodec")
         .compile_protos(&protos, &[proto_root])?;
 
     Ok(())

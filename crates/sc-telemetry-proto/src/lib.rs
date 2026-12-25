@@ -16,6 +16,8 @@
 //!
 //! The build script runs `protoc`, which must be on your `PATH`.
 
+pub mod codec;
+
 /// Package `sc.game.telemetry.v1`: the telemetry service and its messages. See the comments in the
 /// `.proto` files for the meaning of each field.
 pub mod v1 {

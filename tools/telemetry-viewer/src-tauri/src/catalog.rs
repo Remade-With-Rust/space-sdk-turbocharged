@@ -103,24 +103,83 @@ struct JsFieldReading<'a> {
     level: Option<&'static str>,
 }
 
-/// Appends a JSON object with the reading of each catalog field that has data in the frame.
-/// The keys are the field ids, in catalog order.
-pub fn write_readings(out: &mut Vec<u8>, frame: &TelemetryStreamResponse) -> serde_json::Result<()> {
-    let mut text = String::new();
-    out.push(b'{');
-    let mut separator: &[u8] = b"\"";
-    for def in FIELDS {
-        let Some(value) = def.read(frame) else { continue };
-        text.clear();
-        sc_field_catalog::format_into(&mut text, def, value, Surface::Title);
-        out.extend_from_slice(separator);
-        out.extend_from_slice(def.id.as_bytes()); // an id needs no escaping: a test checks it
-        out.extend_from_slice(b"\":");
-        write_reading(out, &reading(def, value, &text))?;
-        separator = b",\"";
+/// The finished JSON of every field's reading. Two of three readings are the same as in the frame before, so a
+/// reading is written again only when its value changes.
+#[derive(Default)]
+pub struct Readings {
+    /// One per catalog field, in catalog order.
+    slots: Vec<Slot>,
+    text: String,
+}
+
+#[derive(Default)]
+struct Slot {
+    /// The value that `json` shows. None before the first one.
+    key: Option<(u8, u64)>,
+    /// The value itself when it is text.
+    word: String,
+    /// `"id":{...}`
+    json: Vec<u8>,
+}
+
+/// The kind and the raw bits of a value. By bits, 0.0 differs from -0.0 and a NaN equals itself.
+/// Text needs a comparison of its own.
+fn key(value: Value<'_>) -> (u8, u64) {
+    let pair = |a: u32, b: u32| u64::from(a) << 32 | u64::from(b);
+    match value {
+        Value::F32(v) => (0, u64::from(v.to_bits())),
+        Value::Bool(v) => (1, u64::from(v)),
+        Value::I32(v) => (2, u64::from(v.cast_unsigned())),
+        Value::I64(v) => (3, v.cast_unsigned()),
+        Value::U32(v) => (4, u64::from(v)),
+        Value::Enum { ordinal, .. } => (5, u64::from(ordinal.cast_unsigned())),
+        Value::Gauge { current, max } => (6, pair(current.to_bits(), max.to_bits())),
+        Value::Availability { enabled, active } => (7, pair(enabled.into(), active.into())),
+        Value::Str(_) => (8, 0),
     }
-    out.push(b'}');
-    Ok(())
+}
+
+impl Readings {
+    /// Appends a JSON object with the reading of each catalog field that has data in the frame.
+    /// The keys are the field ids, in catalog order.
+    pub fn write(&mut self, out: &mut Vec<u8>, frame: &TelemetryStreamResponse) -> serde_json::Result<()> {
+        self.slots.resize_with(FIELDS.len(), Slot::default);
+        out.push(b'{');
+        let mut first = true;
+        for (def, slot) in FIELDS.iter().zip(&mut self.slots) {
+            let Some(value) = def.read(frame) else { continue };
+            let shown = slot.key == Some(key(value)) && !matches!(value, Value::Str(s) if s != slot.word);
+            if !shown {
+                slot.write(&mut self.text, def, value)?;
+            }
+            if !first {
+                out.push(b',');
+            }
+            first = false;
+            out.extend_from_slice(&slot.json);
+        }
+        out.push(b'}');
+        Ok(())
+    }
+}
+
+impl Slot {
+    fn write(&mut self, text: &mut String, def: &'static FieldDef, value: Value<'_>) -> serde_json::Result<()> {
+        self.key = None; // until the JSON is complete
+        text.clear();
+        sc_field_catalog::format_into(text, def, value, Surface::Title);
+        self.json.clear();
+        self.json.push(b'"');
+        self.json.extend_from_slice(def.id.as_bytes()); // an id needs no escaping: a test checks it
+        self.json.extend_from_slice(b"\":");
+        write_reading(&mut self.json, &reading(def, value, text))?;
+        if let Value::Str(word) = value {
+            self.word.clear();
+            self.word.push_str(word);
+        }
+        self.key = Some(key(value));
+        Ok(())
+    }
 }
 
 fn write_reading(out: &mut Vec<u8>, reading: &JsFieldReading<'_>) -> serde_json::Result<()> {
@@ -250,7 +309,7 @@ mod tests {
 
     fn readings(frame: &TelemetryStreamResponse) -> serde_json::Value {
         let mut json = Vec::new();
-        write_readings(&mut json, frame).expect("readings are always valid JSON");
+        Readings::default().write(&mut json, frame).expect("readings are always valid JSON");
         serde_json::from_slice(&json).expect("the readings are valid JSON")
     }
 
@@ -271,7 +330,7 @@ mod tests {
             ..Default::default()
         };
         let mut json = Vec::new();
-        write_readings(&mut json, &frame).unwrap();
+        Readings::default().write(&mut json, &frame).unwrap();
         let json = String::from_utf8(json).unwrap();
         let places: Vec<_> = FIELDS
             .iter()
@@ -310,6 +369,42 @@ mod tests {
                     def.id
                 );
             }
+        }
+    }
+
+    #[test]
+    fn kept_readings_match_new_ones() {
+        use crate::proto::{ActorEnvironment, ActorFrame, ActorState, ActorVitals, Gauge};
+        let frame = |number: f32, name: &str, uec_balance: i64| TelemetryStreamResponse {
+            actor: Some(ActorFrame {
+                vitals: Some(ActorVitals {
+                    health: Some(Gauge { current: number, max: 100.0 }),
+                    heart_rate: number,
+                    ..Default::default()
+                }),
+                state: Some(ActorState { player_name: name.to_owned(), uec_balance, ..Default::default() }),
+                environment: Some(ActorEnvironment { external_temperature: number, ..Default::default() }),
+            }),
+            ..Default::default()
+        };
+        let gone = TelemetryStreamResponse::default();
+        let steps = [
+            frame(0.0, "", 0),
+            frame(-0.0, "", 0),
+            frame(f32::NAN, "A", 1),
+            frame(f32::NAN, "A", 1),
+            frame(1.0, "B", -1),
+            gone.clone(),
+            frame(1.0, "B", -1),
+            frame(1.0, "", i64::MAX),
+            gone,
+        ];
+        let mut kept = Readings::default();
+        for step in &steps {
+            let (mut a, mut b) = (Vec::new(), Vec::new());
+            kept.write(&mut a, step).unwrap();
+            Readings::default().write(&mut b, step).unwrap();
+            assert_eq!(String::from_utf8(a).unwrap(), String::from_utf8(b).unwrap());
         }
     }
 

@@ -104,12 +104,13 @@ fn get_field_catalog() -> Vec<catalog::JsFieldDef> {
     catalog::definitions()
 }
 
-// Taking the frame means each frame reaches the frontend at most once.
+// Answers when the next frame is there, or with null after a second without one, so that the page asks once
+// per frame. Taking the frame means each frame reaches the page at most once.
 #[tauri::command]
-fn get_latest_frame(state: tauri::State<'_, LatestFrame>) -> tauri::ipc::Response {
-    // The frame is JSON already. A plain String would reach the frontend as a quoted JSON string.
-    let frame = grpc::lock_frame(state.inner()).take();
-    tauri::ipc::Response::new(frame.unwrap_or_else(|| "null".to_string()))
+async fn get_latest_frame(state: tauri::State<'_, LatestFrame>) -> Result<tauri::ipc::Response, String> {
+    let frame = state.next(std::time::Duration::from_secs(1)).await;
+    // The frame is JSON already. A plain String would reach the page as a quoted JSON string.
+    Ok(tauri::ipc::Response::new(frame.unwrap_or_else(|| "null".to_string())))
 }
 
 #[tauri::command]
@@ -141,7 +142,7 @@ fn toggle_console() -> bool {
 fn main() {
     tauri::Builder::default()
         .manage(Arc::new(Mutex::new(GrpcClient::new())) as SharedGrpcClient)
-        .manage(Arc::new(std::sync::Mutex::new(None::<String>)) as LatestFrame)
+        .manage(LatestFrame::default())
         .manage(AutoConnect(parse_autoconnect()))
         .invoke_handler(tauri::generate_handler![connect, disconnect, get_latest_frame, toggle_console, get_autoconnect, list_triggerable_actions, trigger_game_action, get_field_catalog])
         .run(tauri::generate_context!())
