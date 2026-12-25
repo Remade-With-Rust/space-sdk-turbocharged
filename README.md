@@ -1,4 +1,4 @@
-# SDK Turbocharged
+# Space SDK Turbocharged
 
 A faster telemetry viewer for Star Citizen. It shows your ship, your
 character and your flight data live in a window next to the game.
