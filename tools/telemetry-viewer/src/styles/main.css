@@ -7,7 +7,7 @@
 @import "tailwindcss";
 
 /* ══════════════════════════════════════════════════
-   SC Telemetry Viewer — Tailwind Theme
+   Rusty Cockpit — Tailwind Theme
    Tactical operations terminal — amber/gold, deep black
    ══════════════════════════════════════════════════ */
 
@@ -211,7 +211,8 @@ body::after {
 }
 
 #app {
-  animation: crt-flicker 4s ease-in-out infinite;
+  /* In steps: a smooth flicker redraws the whole window at screen rate for a change of 1.5% in brightness. */
+  animation: crt-flicker 4s steps(3, end) infinite;
 }
 
 /* Bloom — soft glow on bright elements */
@@ -3136,7 +3137,7 @@ body::after {
   border-color: var(--crime-color);
 }
 .panel--crime-breathe {
-  animation: crime-breathe 2.4s ease-in-out infinite;
+  animation: crime-breathe 2.4s steps(12, end) infinite;
 }
 @keyframes crime-breathe {
   50% { box-shadow: 0 0 12px color-mix(in srgb, var(--crime-color) 60%, transparent); }
@@ -3167,8 +3168,8 @@ body::after {
 .qt-phase--active   { --qt-color: var(--color-caution); }
 .qt-phase--ready    { --qt-color: var(--color-nominal); background: var(--color-nominal-muted); animation: countdown-blink 1.2s steps(1, end) infinite; }
 .qt-phase--flight   { --qt-color: var(--color-info); }
-.qt-phase--approach { --qt-color: var(--color-info); animation: qt-pulse 1.2s ease-in-out infinite; }
-.qt-phase--arrive   { --qt-color: var(--color-caution); animation: qt-pulse 0.4s ease-in-out infinite; }
+.qt-phase--approach { --qt-color: var(--color-info); animation: qt-pulse 1.2s steps(12, end) infinite; }
+.qt-phase--arrive   { --qt-color: var(--color-caution); animation: qt-pulse 0.4s steps(4, end) infinite; }
 .qt-phase--cool     { --qt-color: var(--color-warning); background: var(--color-warning-muted); }
 @keyframes qt-pulse {
   50% { background: color-mix(in srgb, var(--qt-color) 22%, transparent); }
