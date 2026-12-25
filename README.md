@@ -1,4 +1,4 @@
-# Rusty Cockpit
+# SDK Turbocharged
 
 A faster, unofficial fork of the Star Citizen SDK and its telemetry
 viewer. It shows the same readings and does the same job with less work.

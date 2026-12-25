@@ -24,7 +24,7 @@ export function initLaunchScreen(onConnected: () => void, onDisconnected: () => 
   // Title
   const title = document.createElement("div");
   title.className = "launch-title";
-  title.textContent = "Rusty Cockpit";
+  title.textContent = "SDK Turbocharged";
 
   // Subtitle
   const subtitle = document.createElement("div");
