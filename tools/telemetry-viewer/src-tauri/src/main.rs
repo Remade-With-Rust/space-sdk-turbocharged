@@ -16,6 +16,10 @@ use tokio::sync::Mutex;
 use grpc::{GrpcClient, LatestFrame, SharedGrpcClient};
 use types::{JsRpcError, JsTriggerResult, JsTriggerableAction};
 
+#[cfg(feature = "rusty-alloc")]
+#[global_allocator]
+static ALLOC: rusty_alloc_api::RustyAlloc = rusty_alloc_api::RustyAlloc;
+
 static CONSOLE_OPEN: AtomicBool = AtomicBool::new(false);
 
 struct AutoConnect(Option<String>);
