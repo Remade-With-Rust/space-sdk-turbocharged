@@ -3,6 +3,10 @@ name = "telemetry-viewer"
 version = "0.2.0"
 edition = "2021"
 
+[[bin]]
+name = "sdk-turbocharged"
+path = "src/main.rs"
+
 [dependencies]
 tauri = { version = "2", features = ["devtools"] }
 # The SDK crates, shared with the StarDeck Stream Deck plugin.

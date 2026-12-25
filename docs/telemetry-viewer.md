@@ -1,6 +1,6 @@
-# Telemetry Viewer
+# The viewer
 
-The Telemetry Viewer is a Windows desktop application. It connects to
+SDK Turbocharged is a Windows desktop application. It connects to
 the telemetry service of your game client and shows the live data in a
 dashboard and in a raw data view.
 
@@ -13,9 +13,8 @@ read the telemetry stream and how to trigger game actions.
    [Turn on the telemetry service](telemetry-service.md#turn-on-the-telemetry-service).
 2. In the game, copy the telemetry passphrase: click **Game Telemetry
    Passphrase** in **Options > Comms, FOIP, VR & Head Tracking**.
-3. Run `telemetry-viewer.exe`. Download it from
-   [Releases](https://github.com/cig-oss/starcitizen-sdk/releases), or
-   build it. See [Build the viewer](#build-the-viewer).
+3. Build and run `sdk-turbocharged.exe`. See
+   [Build the viewer](#build-the-viewer).
 4. Enter the address of the service. The default address is
    `127.0.0.1:2942`.
 5. Paste the passphrase and connect. The field hides the passphrase. To
@@ -97,7 +96,7 @@ npm run build:release
 ```
 
 The build writes the executable to
-`tools/telemetry-viewer/src-tauri/target/x86_64-pc-windows-msvc/release/telemetry-viewer.exe`.
+`tools/telemetry-viewer/src-tauri/target/x86_64-pc-windows-msvc/release/sdk-turbocharged.exe`.
 
 ### Build on Linux for Windows
 
