@@ -22,6 +22,30 @@ Based on release sc-5.0.4 of
   redraw only what changed, and the endless animations move in steps.
 - **Name and icon:** our own. CIG's icon is not in this repository.
 
+## Measured
+
+Processor time of the whole app, all its processes together, in
+milliseconds per second. Medians of four mirrored rounds, smallest and
+largest round in brackets, 20 frames a second, on one Windows 11 PC that
+was also doing other work.
+
+| Situation | Released app (sc-5.0.4) | This fork, without the two crates below | Change |
+|---|---|---|---|
+| Calm flight | 1,378 (1,290 to 1,506) | 624 (527 to 691) | -55% |
+| Busy flight, many warnings blinking | 1,666 (1,601 to 1,734) | 1,542 (1,479 to 1,598) | -7% |
+| Connected, but the game sends nothing | 1,069 (936 to 1,172) | 78 (72 to 82) | -93% |
+
+The flights are made up. The app has not been measured with the real game
+yet. In a busy flight most of the time goes into drawing the glowing,
+blinking warnings, which this fork leaves as they are.
+
+Both apps gave their page the same data: 367 frames of two flights,
+every value compared, no difference.
+
+The fork can also use `rusty_alloc` and `rusty_json_turbo`. In the finished
+app neither has shown a gain so far, and `rusty_alloc` takes about 8 MB
+more memory.
+
 ## Contents
 
 | Path | Contents |
