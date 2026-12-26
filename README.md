@@ -1,5 +1,7 @@
 # Space SDK Turbocharged
 
+> Goal: This repo is managed until CIG introduces these optimizations into the official SDK.
+
 It shows live flight data from Star Citizen on your PC. It is a fork of the
 [Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk). Same
 readings, same look, much less work for your PC. We will maintain it
