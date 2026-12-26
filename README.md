@@ -1,11 +1,8 @@
 # Space SDK Turbocharged
 
-A faster telemetry viewer for Star Citizen. It shows your ship, your
-character and your flight data live in a window next to the game.
-
 It is a fork of the
 [Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk). Same
-readings, same look, much less work for your PC.
+readings, same look, much less work for your PC. We will manage until our PR is merged into official SDK.
 
 This project is unofficial and independent. It is neither endorsed nor
 supported by Roberts Space Industries or Cloud Imperium Games.
