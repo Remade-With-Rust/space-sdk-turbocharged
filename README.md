@@ -13,8 +13,8 @@ Processor time of the whole app, compared with the released viewer:
 
 | Situation | Less processor time |
 |---|---|
-| Calm flight | 55% |
-| Busy flight, warnings blinking | 7% |
+| Calm flight | 81% |
+| Busy flight, warnings blinking | 23% |
 | Connected, but no data arriving | 93% |
 
 Measured with made-up flights on one Windows PC, not yet with the real

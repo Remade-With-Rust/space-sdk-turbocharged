@@ -3,22 +3,24 @@
 This fork against the released Telemetry Viewer, sc-5.0.4.
 
 Processor time of the whole app, all its processes together, in
-milliseconds per second. Medians of four mirrored rounds, smallest and
-largest round in brackets, 20 frames a second, on one Windows 11 PC that
-was also doing other work.
+milliseconds per second. Medians of mirrored rounds (six for busy flight,
+four for the others), smallest and largest round in brackets, 20 frames a
+second, on one Windows 11 PC with no other heavy work running. Measured on
+2026-12-26.
 
-| Situation | Released app (sc-5.0.4) | This fork, without `rusty_alloc` | Change |
+| Situation | Released app (sc-5.0.4) | This fork | Change |
 |---|---|---|---|
-| Calm flight | 1,378 (1,290 to 1,506) | 624 (527 to 691) | -55% |
-| Busy flight, many warnings blinking | 1,666 (1,601 to 1,734) | 1,542 (1,479 to 1,598) | -7% |
-| Connected, but the game sends nothing | 1,069 (936 to 1,172) | 78 (72 to 82) | -93% |
+| Calm flight | 1,267 (1,190 to 1,329) | 236 (194 to 255) | -81% |
+| Busy flight, many warnings blinking | 1,553 (1,449 to 1,670) | 1,199 (1,175 to 1,223) | -23% |
+| Connected, but the game sends nothing | 697 (526 to 786) | 48 (40 to 54) | -93% |
 
 The flights are made up. The app has not been measured with the real game
-yet. In a busy flight most of the time goes into drawing the glowing,
-blinking warnings, which this fork leaves as they are.
+yet. In a busy flight most of the time still goes into drawing the
+glowing, blinking warnings. They look the same here, but are redrawn only
+when they switch on or off, not on every screen refresh.
 
-Both apps gave their page the same data: 367 frames of two flights,
-every value compared, no difference.
+Both apps gave their page the same data: 298 frames, 315,422 values
+compared, no difference.
 
 Work of the page alone in busy flight, for each frame, medians of three
 mirrored rounds:
