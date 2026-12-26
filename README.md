@@ -1,8 +1,9 @@
 # Space SDK Turbocharged
 
-It is a fork of the
+It shows live flight data from Star Citizen on your PC. It is a fork of the
 [Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk). Same
-readings, same look, much less work for your PC. We will manage until our PR is merged into official SDK.
+readings, same look, much less work for your PC. We will maintain it
+until our changes are part of the official SDK.
 
 This project is unofficial and independent. It is neither endorsed nor
 supported by Roberts Space Industries or Cloud Imperium Games.
